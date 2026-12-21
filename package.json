@@ -23,7 +23,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.507.0",
-    "next": "^15.1.0",
+    "next": "^15.5.31",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwind-merge": "^3.2.0",
@@ -36,7 +36,13 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.31",
-    "postcss": "^8.4.49",
+    "postcss": "^8.5.35",
     "tailwindcss": "^3.4.17"
+  },
+  "overrides": {
+    "postcss": "$postcss"
+  },
+  "resolutions": {
+    "postcss": "^8.5.35"
   }
 }
