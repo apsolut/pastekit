@@ -5,7 +5,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-200 ease-ghibli focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-200 ease-ghibli focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -14,9 +14,9 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground shadow-ghibli-card hover:bg-destructive/90 hover:shadow-ghibli-hover",
         outline:
-          "border border-input bg-background/50 text-foreground shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-primary/30",
+          "border border-input bg-background/50 text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground hover:border-primary/30",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         ghost: 
           "text-foreground hover:bg-accent hover:text-accent-foreground",
         link: 
@@ -24,7 +24,7 @@ const buttonVariants = cva(
         ghibli:
           "bg-primary text-primary-foreground shadow-ghibli-card hover:shadow-ghibli-glow hover:-translate-y-0.5 active:translate-y-0 btn-ghibli",
         ghibliOutline:
-          "border-2 border-primary/30 bg-background/60 text-primary hover:bg-primary/10 hover:border-primary/50 backdrop-blur-sm",
+          "border-2 border-primary/30 bg-background/60 text-primary hover:bg-primary/10 hover:border-primary/50 backdrop-blur-xs",
         ghibliGhost:
           "text-primary hover:bg-primary/10 hover:text-primary",
         ghibliAccent:
