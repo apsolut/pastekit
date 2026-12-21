@@ -14,6 +14,12 @@ import {
 
 const ProjectContext = createContext(null);
 
+const isStorageEncryptionActive = () =>
+  typeof window !== 'undefined' && (
+    localStorage.getItem('pastekit-encryption-enabled') === 'true' ||
+    !!localStorage.getItem('pastekit-password-hash')
+  );
+
 export function ProjectProvider({ children }) {
   const encryption = useEncryption();
 
@@ -29,9 +35,12 @@ export function ProjectProvider({ children }) {
   // Initialize projects from storage
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (encryption.isLoading) return;
 
-    // If encryption is enabled but not unlocked, wait
+    // If encryption is enabled but not unlocked, clear in-memory data and wait
     if (encryption.isEnabled && !encryption.isUnlocked) {
+      setProjects([]);
+      setDataLoaded(false);
       setIsLoading(false);
       return;
     }
@@ -74,6 +83,14 @@ export function ProjectProvider({ children }) {
           return;
         }
 
+        // Guard against stale React state if encryption was enabled in another tab
+        if (isStorageEncryptionActive()) {
+          setProjects([]);
+          setDataLoaded(false);
+          setIsLoading(false);
+          return;
+        }
+
         // Not encrypted - check for migration
         if (needsMigration()) {
           const migratedProjects = migrateUnencryptedData();
@@ -91,7 +108,7 @@ export function ProjectProvider({ children }) {
             const savedActiveId = localStorage.getItem(STORAGE_KEYS.ACTIVE_PROJECT);
             const validActiveId = parsed.find(p => p.id === savedActiveId)?.id;
             setActiveProjectId(validActiveId || parsed[0]?.id);
-          } else {
+          } else if (!isStorageEncryptionActive()) {
             // Fresh install
             const defaultProjects = [{ ...defaultProject, createdAt: Date.now(), updatedAt: Date.now() }];
             localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(defaultProjects));
@@ -116,7 +133,7 @@ export function ProjectProvider({ children }) {
     };
 
     initProjects();
-  }, [encryption.isEnabled, encryption.isUnlocked, encryption.loadEncrypted, encryption.saveEncrypted]);
+  }, [encryption.isLoading, encryption.isEnabled, encryption.isUnlocked, encryption.loadEncrypted, encryption.saveEncrypted]);
 
   // Save projects when they change
   useEffect(() => {
@@ -125,7 +142,7 @@ export function ProjectProvider({ children }) {
     const saveProjects = async () => {
       if (encryption.isEnabled && encryption.isUnlocked) {
         await encryption.saveEncrypted(projects);
-      } else if (!encryption.isEnabled) {
+      } else if (!encryption.isEnabled && !isStorageEncryptionActive()) {
         localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(projects));
       }
     };
@@ -145,7 +162,12 @@ export function ProjectProvider({ children }) {
     if (typeof window === 'undefined') return;
 
     const handleStorageChange = (e) => {
-      if (e.key === STORAGE_KEYS.PROJECTS && e.newValue && !encryption.isEnabled) {
+      if (
+        e.key === STORAGE_KEYS.PROJECTS &&
+        e.newValue &&
+        !encryption.isEnabled &&
+        !isStorageEncryptionActive()
+      ) {
         try {
           setProjects(JSON.parse(e.newValue));
         } catch {
@@ -277,19 +299,27 @@ export function ProjectProvider({ children }) {
 
   // Reset everything (all projects) to default
   const resetAllToDefaults = useCallback(async () => {
-    const defaultProjects = [{ ...defaultProject, createdAt: Date.now(), updatedAt: Date.now() }];
-    setProjects(defaultProjects);
-    setActiveProjectId('default');
-
     if (encryption.isEnabled && encryption.isUnlocked) {
+      const defaultProjects = [{ ...defaultProject, createdAt: Date.now(), updatedAt: Date.now() }];
+      setProjects(defaultProjects);
+      setActiveProjectId('default');
       const saveResult = await encryption.saveEncrypted(defaultProjects);
       if (saveResult?.success) {
         localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
       }
-    } else {
-      localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(defaultProjects));
-      localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
+      return;
     }
+
+    // Refuse to write plaintext projects when encryption is enabled in state or storage
+    if (encryption.isEnabled || isStorageEncryptionActive()) {
+      return;
+    }
+
+    const defaultProjects = [{ ...defaultProject, createdAt: Date.now(), updatedAt: Date.now() }];
+    setProjects(defaultProjects);
+    setActiveProjectId('default');
+    localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(defaultProjects));
+    localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
   }, [encryption.isEnabled, encryption.isUnlocked, encryption.saveEncrypted]);
 
   const value = {
