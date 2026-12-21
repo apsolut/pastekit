@@ -1,22 +1,17 @@
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-import { FlatCompat } from "@eslint/eslintrc";
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
-
-const eslintConfig = [
+const eslintConfig = defineConfig([
+  ...nextVitals,
   {
-    ignores: [".next/**", "out/**", "node_modules/**"],
+    rules: {
+      // Temporary: eslint-config-next 16 enables these React Hooks v7 rules as
+      // errors. Existing components predate them; migrate, then remove.
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/refs": "warn",
+    },
   },
-  ...compat.extends("next/core-web-vitals").map((config) => ({
-    ...config,
-    files: config.files ?? ["**/*.{js,jsx,mjs,cjs}"],
-  })),
-];
+  globalIgnores([".next/**", "out/**", "node_modules/**", "next-env.d.ts"]),
+]);
 
 export default eslintConfig;
