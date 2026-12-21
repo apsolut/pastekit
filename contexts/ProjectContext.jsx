@@ -59,8 +59,11 @@ export function ProjectProvider({ children }) {
               setActiveProjectId(migratedProjects[0]?.id || 'default');
 
               // Save migrated data
-              await encryption.saveEncrypted(migratedProjects);
-              setMigrationComplete();
+              const saveResult = await encryption.saveEncrypted(migratedProjects);
+              if (saveResult?.success) {
+                localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
+                setMigrationComplete();
+              }
             } else if (result.projects) {
               setProjects(result.projects);
               // Restore active project or use first
@@ -300,7 +303,10 @@ export function ProjectProvider({ children }) {
       const defaultProjects = [{ ...defaultProject, createdAt: Date.now(), updatedAt: Date.now() }];
       setProjects(defaultProjects);
       setActiveProjectId('default');
-      await encryption.saveEncrypted(defaultProjects);
+      const saveResult = await encryption.saveEncrypted(defaultProjects);
+      if (saveResult?.success) {
+        localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
+      }
       return;
     }
 
@@ -313,6 +319,7 @@ export function ProjectProvider({ children }) {
     setProjects(defaultProjects);
     setActiveProjectId('default');
     localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(defaultProjects));
+    localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
   }, [encryption.isEnabled, encryption.isUnlocked, encryption.saveEncrypted]);
 
   const value = {
