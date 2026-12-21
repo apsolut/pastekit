@@ -28,13 +28,36 @@ export function EncryptionProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   const [currentPassword, setCurrentPassword] = useState(null);
 
-  // Initialize from localStorage
+  // Initialize from localStorage and sync across tabs via storage events
   useEffect(() => {
-    const enabled = localStorage.getItem(STORAGE_KEYS.ENABLED) === 'true';
-    const hasPasswordHash = !!localStorage.getItem(STORAGE_KEYS.PASSWORD_HASH);
+    if (typeof window === 'undefined') return;
 
-    setIsEnabled(enabled && hasPasswordHash);
+    const readEncryptionEnabled = () => {
+      const enabled = localStorage.getItem(STORAGE_KEYS.ENABLED) === 'true';
+      const hasPasswordHash = !!localStorage.getItem(STORAGE_KEYS.PASSWORD_HASH);
+      return enabled && hasPasswordHash;
+    };
+
+    setIsEnabled(readEncryptionEnabled());
     setIsLoading(false);
+
+    const handleStorageChange = (e) => {
+      if (
+        e.key !== null &&
+        e.key !== STORAGE_KEYS.ENABLED &&
+        e.key !== STORAGE_KEYS.PASSWORD_HASH
+      ) {
+        return;
+      }
+
+      const encryptionActive = readEncryptionEnabled();
+      setIsEnabled(encryptionActive);
+      setIsUnlocked(false);
+      setCurrentPassword(null);
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   // Enable encryption with a new password
