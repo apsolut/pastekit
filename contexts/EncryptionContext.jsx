@@ -52,9 +52,10 @@ export function EncryptionProvider({ children }) {
       localStorage.setItem(STORAGE_KEYS.PASSWORD_HASH, passwordHash);
       localStorage.setItem(STORAGE_KEYS.ENCRYPTED_DATA, encryptedData);
 
-      // Remove unencrypted data
+      // Remove unencrypted and legacy encrypted data
       localStorage.removeItem('pastekit-snippets');
       localStorage.removeItem('pastekit-projects');
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_DATA);
 
       setIsEnabled(true);
       setIsUnlocked(true);
@@ -84,6 +85,7 @@ export function EncryptionProvider({ children }) {
       localStorage.removeItem(STORAGE_KEYS.ENABLED);
       localStorage.removeItem(STORAGE_KEYS.PASSWORD_HASH);
       localStorage.removeItem(STORAGE_KEYS.ENCRYPTED_DATA);
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_DATA);
 
       setIsEnabled(false);
       setIsUnlocked(false);
@@ -206,6 +208,7 @@ export function EncryptionProvider({ children }) {
 
       localStorage.setItem(STORAGE_KEYS.PASSWORD_HASH, newPasswordHash);
       localStorage.setItem(STORAGE_KEYS.ENCRYPTED_DATA, encryptedData);
+      localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_DATA);
 
       setCurrentPassword(newPassword);
 
