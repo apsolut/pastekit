@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Folder, Copy, Trash2, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,15 +16,11 @@ import {
 import { cn } from '@/lib/utils';
 import { LIMITS } from '@/lib/constants';
 
-// Create New Project Modal
-export function CreateProjectModal({ open, onClose, onCreate }) {
-  const [name, setName] = useState('');
+// The forms below mount with their dialog, so their state starts fresh on each open.
 
-  useEffect(() => {
-    if (open) {
-      setName('');
-    }
-  }, [open]);
+// Create New Project Modal
+function CreateProjectForm({ onClose, onCreate }) {
+  const [name, setName] = useState('');
 
   const handleCreate = () => {
     if (name.trim()) {
@@ -40,51 +36,53 @@ export function CreateProjectModal({ open, onClose, onCreate }) {
   };
 
   return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <Folder className="h-5 w-5 text-primary" />
+          Create New Project
+        </DialogTitle>
+        <DialogDescription>
+          Enter a name for your new project. You can organize different snippets in separate projects.
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="py-4">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Project name"
+          maxLength={LIMITS.PROJECT_NAME}
+          autoFocus
+        />
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button onClick={handleCreate} disabled={!name.trim()}>
+          Create Project
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+export function CreateProjectModal({ open, onClose, onCreate }) {
+  return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Folder className="h-5 w-5 text-primary" />
-            Create New Project
-          </DialogTitle>
-          <DialogDescription>
-            Enter a name for your new project. You can organize different snippets in separate projects.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="py-4">
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Project name"
-            maxLength={LIMITS.PROJECT_NAME}
-            autoFocus
-          />
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={handleCreate} disabled={!name.trim()}>
-            Create Project
-          </Button>
-        </DialogFooter>
+        <CreateProjectForm onClose={onClose} onCreate={onCreate} />
       </DialogContent>
     </Dialog>
   );
 }
 
 // Rename Project Modal
-export function RenameProjectModal({ open, onClose, project, onRename }) {
-  const [name, setName] = useState('');
-
-  useEffect(() => {
-    if (open && project) {
-      setName(project.name);
-    }
-  }, [open, project]);
+function RenameProjectForm({ onClose, project, onRename }) {
+  const [name, setName] = useState(project?.name ?? '');
 
   const handleRename = () => {
     if (name.trim() && name.trim() !== project?.name) {
@@ -100,51 +98,53 @@ export function RenameProjectModal({ open, onClose, project, onRename }) {
   };
 
   return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2">
+          <Pencil className="h-5 w-5 text-primary" />
+          Rename Project
+        </DialogTitle>
+        <DialogDescription>
+          Enter a new name for &quot;{project?.name}&quot;.
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="py-4">
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Project name"
+          maxLength={LIMITS.PROJECT_NAME}
+          autoFocus
+        />
+      </div>
+
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button onClick={handleRename} disabled={!name.trim() || name.trim() === project?.name}>
+          Rename
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+export function RenameProjectModal({ open, onClose, project, onRename }) {
+  return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Pencil className="h-5 w-5 text-primary" />
-            Rename Project
-          </DialogTitle>
-          <DialogDescription>
-            Enter a new name for &quot;{project?.name}&quot;.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="py-4">
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Project name"
-            maxLength={LIMITS.PROJECT_NAME}
-            autoFocus
-          />
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={handleRename} disabled={!name.trim() || name.trim() === project?.name}>
-            Rename
-          </Button>
-        </DialogFooter>
+        <RenameProjectForm key={project?.id} onClose={onClose} project={project} onRename={onRename} />
       </DialogContent>
     </Dialog>
   );
 }
 
 // Delete Project Confirmation Modal
-export function DeleteProjectModal({ open, onClose, project, onDelete, projectCount }) {
+function DeleteProjectForm({ onClose, project, onDelete, projectCount }) {
   const [confirmText, setConfirmText] = useState('');
-
-  useEffect(() => {
-    if (open) {
-      setConfirmText('');
-    }
-  }, [open]);
 
   const handleDelete = () => {
     if (confirmText.toLowerCase() === 'delete') {
@@ -156,55 +156,69 @@ export function DeleteProjectModal({ open, onClose, project, onDelete, projectCo
   const isLastProject = projectCount <= 1;
 
   return (
+    <>
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2 text-destructive">
+          <Trash2 className="h-5 w-5" />
+          Delete Project
+        </DialogTitle>
+        <DialogDescription>
+          {isLastProject ? (
+            <span className="text-amber-500">
+              You cannot delete the last project. Create another project first.
+            </span>
+          ) : (
+            <>
+              This will permanently delete &quot;{project?.name}&quot; and all its snippets.
+              This action cannot be undone.
+            </>
+          )}
+        </DialogDescription>
+      </DialogHeader>
+
+      {!isLastProject && (
+        <div className="py-4">
+          <p className="text-sm text-foreground mb-2">
+            Type <span className="font-mono font-bold text-destructive">delete</span> to confirm:
+          </p>
+          <Input
+            value={confirmText}
+            onChange={(e) => setConfirmText(e.target.value)}
+            placeholder="Type 'delete' to confirm"
+            className="font-mono"
+          />
+        </div>
+      )}
+
+      <DialogFooter>
+        <Button variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        {!isLastProject && (
+          <Button
+            variant="destructive"
+            onClick={handleDelete}
+            disabled={confirmText.toLowerCase() !== 'delete'}
+          >
+            Delete Project
+          </Button>
+        )}
+      </DialogFooter>
+    </>
+  );
+}
+
+export function DeleteProjectModal({ open, onClose, project, onDelete, projectCount }) {
+  return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <Trash2 className="h-5 w-5" />
-            Delete Project
-          </DialogTitle>
-          <DialogDescription>
-            {isLastProject ? (
-              <span className="text-amber-500">
-                You cannot delete the last project. Create another project first.
-              </span>
-            ) : (
-              <>
-                This will permanently delete &quot;{project?.name}&quot; and all its snippets.
-                This action cannot be undone.
-              </>
-            )}
-          </DialogDescription>
-        </DialogHeader>
-
-        {!isLastProject && (
-          <div className="py-4">
-            <p className="text-sm text-foreground mb-2">
-              Type <span className="font-mono font-bold text-destructive">delete</span> to confirm:
-            </p>
-            <Input
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              placeholder="Type 'delete' to confirm"
-              className="font-mono"
-            />
-          </div>
-        )}
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          {!isLastProject && (
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={confirmText.toLowerCase() !== 'delete'}
-            >
-              Delete Project
-            </Button>
-          )}
-        </DialogFooter>
+        <DeleteProjectForm
+          key={project?.id}
+          onClose={onClose}
+          project={project}
+          onDelete={onDelete}
+          projectCount={projectCount}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -302,10 +316,3 @@ export function ManageProjectsModal({
     </Dialog>
   );
 }
-
-export default {
-  CreateProjectModal,
-  RenameProjectModal,
-  DeleteProjectModal,
-  ManageProjectsModal
-};

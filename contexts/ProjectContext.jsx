@@ -21,7 +21,13 @@ const isStorageEncryptionActive = () =>
   );
 
 export function ProjectProvider({ children }) {
-  const encryption = useEncryption();
+  const {
+    isEnabled: encryptionEnabled,
+    isUnlocked: encryptionUnlocked,
+    isLoading: encryptionLoading,
+    loadEncrypted,
+    saveEncrypted
+  } = useEncryption();
 
   // Projects state
   const [projects, setProjects] = useState([]);
@@ -29,27 +35,26 @@ export function ProjectProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   const [dataLoaded, setDataLoaded] = useState(false);
 
+  // While locked, drop decrypted projects during render so they never reach the screen
+  const isLocked = !encryptionLoading && encryptionEnabled && !encryptionUnlocked;
+  if (isLocked && (projects.length > 0 || dataLoaded || isLoading)) {
+    setProjects([]);
+    setDataLoaded(false);
+    setIsLoading(false);
+  }
+
   // Get the active project
   const activeProject = projects.find(p => p.id === activeProjectId) || projects[0] || null;
 
   // Initialize projects from storage
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (encryption.isLoading) return;
-
-    // If encryption is enabled but not unlocked, clear in-memory data and wait
-    if (encryption.isEnabled && !encryption.isUnlocked) {
-      setProjects([]);
-      setDataLoaded(false);
-      setIsLoading(false);
-      return;
-    }
+    if (encryptionLoading || isLocked) return;
 
     const initProjects = async () => {
       try {
         // If encryption is enabled and unlocked, load encrypted data
-        if (encryption.isEnabled && encryption.isUnlocked) {
-          const result = await encryption.loadEncrypted();
+        if (encryptionEnabled && encryptionUnlocked) {
+          const result = await loadEncrypted();
 
           if (result.success) {
             if (result.needsMigration && result.snippets) {
@@ -59,7 +64,7 @@ export function ProjectProvider({ children }) {
               setActiveProjectId(migratedProjects[0]?.id || 'default');
 
               // Save migrated data
-              const saveResult = await encryption.saveEncrypted(migratedProjects);
+              const saveResult = await saveEncrypted(migratedProjects);
               if (saveResult?.success) {
                 localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
                 setMigrationComplete();
@@ -75,7 +80,7 @@ export function ProjectProvider({ children }) {
               const defaultProjects = [{ ...defaultProject, createdAt: Date.now(), updatedAt: Date.now() }];
               setProjects(defaultProjects);
               setActiveProjectId('default');
-              await encryption.saveEncrypted(defaultProjects);
+              await saveEncrypted(defaultProjects);
             }
           }
           setDataLoaded(true);
@@ -133,22 +138,22 @@ export function ProjectProvider({ children }) {
     };
 
     initProjects();
-  }, [encryption.isLoading, encryption.isEnabled, encryption.isUnlocked, encryption.loadEncrypted, encryption.saveEncrypted]);
+  }, [encryptionLoading, isLocked, encryptionEnabled, encryptionUnlocked, loadEncrypted, saveEncrypted]);
 
   // Save projects when they change
   useEffect(() => {
     if (!dataLoaded || projects.length === 0) return;
 
     const saveProjects = async () => {
-      if (encryption.isEnabled && encryption.isUnlocked) {
-        await encryption.saveEncrypted(projects);
-      } else if (!encryption.isEnabled && !isStorageEncryptionActive()) {
+      if (encryptionEnabled && encryptionUnlocked) {
+        await saveEncrypted(projects);
+      } else if (!encryptionEnabled && !isStorageEncryptionActive()) {
         localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(projects));
       }
     };
 
     saveProjects();
-  }, [projects, dataLoaded, encryption.isEnabled, encryption.isUnlocked, encryption.saveEncrypted]);
+  }, [projects, dataLoaded, encryptionEnabled, encryptionUnlocked, saveEncrypted]);
 
   // Save active project ID
   useEffect(() => {
@@ -165,7 +170,7 @@ export function ProjectProvider({ children }) {
       if (
         e.key === STORAGE_KEYS.PROJECTS &&
         e.newValue &&
-        !encryption.isEnabled &&
+        !encryptionEnabled &&
         !isStorageEncryptionActive()
       ) {
         try {
@@ -181,7 +186,7 @@ export function ProjectProvider({ children }) {
 
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [encryption.isEnabled]);
+  }, [encryptionEnabled]);
 
   // Create a new project
   const createProject = useCallback((name) => {
@@ -299,11 +304,11 @@ export function ProjectProvider({ children }) {
 
   // Reset everything (all projects) to default
   const resetAllToDefaults = useCallback(async () => {
-    if (encryption.isEnabled && encryption.isUnlocked) {
+    if (encryptionEnabled && encryptionUnlocked) {
       const defaultProjects = [{ ...defaultProject, createdAt: Date.now(), updatedAt: Date.now() }];
       setProjects(defaultProjects);
       setActiveProjectId('default');
-      const saveResult = await encryption.saveEncrypted(defaultProjects);
+      const saveResult = await saveEncrypted(defaultProjects);
       if (saveResult?.success) {
         localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
       }
@@ -311,7 +316,7 @@ export function ProjectProvider({ children }) {
     }
 
     // Refuse to write plaintext projects when encryption is enabled in state or storage
-    if (encryption.isEnabled || isStorageEncryptionActive()) {
+    if (encryptionEnabled || isStorageEncryptionActive()) {
       return;
     }
 
@@ -320,7 +325,7 @@ export function ProjectProvider({ children }) {
     setActiveProjectId('default');
     localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(defaultProjects));
     localStorage.removeItem(STORAGE_KEYS.LEGACY_ENCRYPTED_SNIPPETS);
-  }, [encryption.isEnabled, encryption.isUnlocked, encryption.saveEncrypted]);
+  }, [encryptionEnabled, encryptionUnlocked, saveEncrypted]);
 
   const value = {
     // State

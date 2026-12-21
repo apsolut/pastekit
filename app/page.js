@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
 import { Header } from '@/components/Header';
 import { SnippetGrid } from '@/components/SnippetGrid';
@@ -63,7 +63,7 @@ function HomeContent() {
   } = projectsCtx;
 
   // Get snippets from active project
-  const snippets = activeProject?.snippets || [];
+  const snippets = useMemo(() => activeProject?.snippets || [], [activeProject]);
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useLocalStorage('pastekit-edit-mode', false);
