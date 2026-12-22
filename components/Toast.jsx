@@ -1,34 +1,21 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export const Toast = ({ message, type = 'success', isVisible, onClose, duration = 2000 }) => {
+// Mounted only while the toast is visible, so the leaving state resets each time
+const ToastBody = ({ message, type, onClose, duration }) => {
   const [isLeaving, setIsLeaving] = useState(false);
-  const prevVisibleRef = useRef(isVisible);
-
-  // Reset leaving state when becoming visible
-  if (isVisible && !prevVisibleRef.current) {
-    prevVisibleRef.current = isVisible;
-    if (isLeaving) setIsLeaving(false);
-  }
-  if (!isVisible) {
-    prevVisibleRef.current = false;
-  }
 
   useEffect(() => {
-    if (isVisible) {
-      const timer = setTimeout(() => {
-        setIsLeaving(true);
-        setTimeout(onClose, 200);
-      }, duration);
+    const timer = setTimeout(() => {
+      setIsLeaving(true);
+      setTimeout(onClose, 200);
+    }, duration);
 
-      return () => clearTimeout(timer);
-    }
-  }, [isVisible, duration, onClose]);
-
-  if (!isVisible) return null;
+    return () => clearTimeout(timer);
+  }, [duration, onClose]);
 
   return (
     <div className="fixed bottom-4 right-4 z-50">
@@ -58,5 +45,10 @@ export const Toast = ({ message, type = 'success', isVisible, onClose, duration 
     </div>
   );
 };
+
+export const Toast = ({ message, type = 'success', isVisible, onClose, duration = 2000 }) =>
+  isVisible ? (
+    <ToastBody message={message} type={type} onClose={onClose} duration={duration} />
+  ) : null;
 
 export default Toast;

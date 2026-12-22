@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useSyncExternalStore } from 'react';
 import {
   encryptSnippets,
   decryptSnippets,
@@ -19,28 +19,29 @@ const STORAGE_KEYS = {
   LEGACY_ENCRYPTED_DATA: 'pastekit-encrypted-snippets'
 };
 
+const readEncryptionEnabled = () => {
+  if (typeof window === 'undefined') return false;
+  const enabled = localStorage.getItem(STORAGE_KEYS.ENABLED) === 'true';
+  const hasPasswordHash = !!localStorage.getItem(STORAGE_KEYS.PASSWORD_HASH);
+  return enabled && hasPasswordHash;
+};
+
+const subscribeNever = () => () => {};
+
 const EncryptionContext = createContext(null);
 
 export function EncryptionProvider({ children }) {
   // Core state
-  const [isEnabled, setIsEnabled] = useState(false);
+  const [storedEnabled, setIsEnabled] = useState(readEncryptionEnabled);
   const [isUnlocked, setIsUnlocked] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [currentPassword, setCurrentPassword] = useState(null);
 
-  // Initialize from localStorage and sync across tabs via storage events
+  // True during prerender and hydration, so the first render matches the static HTML
+  const isLoading = useSyncExternalStore(subscribeNever, () => false, () => true);
+  const isEnabled = !isLoading && storedEnabled;
+
+  // Sync across tabs via storage events
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const readEncryptionEnabled = () => {
-      const enabled = localStorage.getItem(STORAGE_KEYS.ENABLED) === 'true';
-      const hasPasswordHash = !!localStorage.getItem(STORAGE_KEYS.PASSWORD_HASH);
-      return enabled && hasPasswordHash;
-    };
-
-    setIsEnabled(readEncryptionEnabled());
-    setIsLoading(false);
-
     const handleStorageChange = (e) => {
       if (
         e.key !== null &&
