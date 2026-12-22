@@ -35,7 +35,7 @@ export const Toast = ({ message, type = 'success', isVisible, onClose, duration 
       <div
         className={cn(
           "flex items-center gap-2 px-4 py-3 rounded-xl shadow-ghibli-hover",
-          "bg-card border border-primary/20 backdrop-blur-sm",
+          "bg-card border border-primary/20 backdrop-blur-xs",
           "transition-all duration-200 ease-ghibli-bounce",
           isLeaving ? "opacity-0 translate-y-2 scale-95" : "opacity-100 translate-y-0 scale-100"
         )}

@@ -716,7 +716,7 @@ function HomeContent() {
           <div className="px-4 py-3 rounded-xl border bg-amber-500/10 border-amber-500/20">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 flex-shrink-0" />
+                <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
                 <div>
                   <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
                     Security Notice
@@ -747,7 +747,7 @@ function HomeContent() {
       )}
 
       {/* Footer */}
-      <footer className="py-4 text-center border-t border-border/50 bg-background/50 backdrop-blur-sm">
+      <footer className="py-4 text-center border-t border-border/50 bg-background/50 backdrop-blur-xs">
         <p className="text-xs text-muted-foreground">
           Your snippets are saved locally in your browser
           {encryption.isEnabled && ' (encrypted)'}

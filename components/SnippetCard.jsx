@@ -194,7 +194,7 @@ export const SnippetCard = ({
         )}
         onClick={() => handleCopyField(actualIndex, field.value)}
       >
-        <div className="flex-shrink-0 mt-0.5">
+        <div className="shrink-0 mt-0.5">
           <FieldIcon className="h-3.5 w-3.5 text-muted-foreground" />
         </div>
 
@@ -204,7 +204,7 @@ export const SnippetCard = ({
           </p>
           {isRich ? (
             <pre className={cn(
-              "text-xs font-mono text-foreground/90 whitespace-pre-wrap break-words mt-1",
+              "text-xs font-mono text-foreground/90 whitespace-pre-wrap wrap-break-word mt-1",
               !inDialog && "max-h-[60px] overflow-hidden"
             )}>
               {field.value}
@@ -216,7 +216,7 @@ export const SnippetCard = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1 flex-shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           {isPassword && (
             <button
               onClick={(e) => {
@@ -343,7 +343,7 @@ export const SnippetCard = ({
           )}
         >
           {/* Header */}
-          <CardHeader className="p-3 pb-2 flex flex-row items-center justify-between space-y-0 gap-2 flex-shrink-0">
+          <CardHeader className="p-3 pb-2 flex flex-row items-center justify-between space-y-0 gap-2 shrink-0">
             {isEditMode && (
               <div
                 {...attributes}
